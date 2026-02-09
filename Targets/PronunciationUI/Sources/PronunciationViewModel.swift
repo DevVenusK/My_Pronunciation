@@ -61,7 +61,11 @@ public final class PronunciationViewModel: ObservableObject {
     public func toggleRecording() {
         if speechRecognizer.isRecording {
             speechRecognizer.stopRecording()
-            evaluateCurrentAttempt()
+            // Delay to allow final recognition result to arrive from server
+            Task {
+                try? await Task.sleep(for: .milliseconds(500))
+                evaluateCurrentAttempt()
+            }
         } else {
             ttsService.stop()
             lastResult = nil
@@ -72,8 +76,7 @@ public final class PronunciationViewModel: ObservableObject {
                 try? await Task.sleep(for: .seconds(5))
                 if speechRecognizer.isRecording {
                     speechRecognizer.stopRecording()
-                    // Small delay to allow final recognition
-                    try? await Task.sleep(for: .milliseconds(300))
+                    try? await Task.sleep(for: .milliseconds(500))
                     evaluateCurrentAttempt()
                 }
             }
@@ -84,19 +87,22 @@ public final class PronunciationViewModel: ObservableObject {
 
     private func evaluateCurrentAttempt() {
         guard let word = currentWord else { return }
-        let recognized = speechRecognizer.recognizedText
 
-        guard !recognized.isEmpty else {
+        let recognition = speechRecognizer.recognitionResult
+
+        guard recognition.hasContent else {
             lastResult = PronunciationResult(
                 similarity: 0,
+                confidence: 0,
+                combinedScore: 0,
                 targetWord: word.english,
                 recognizedWord: "(인식되지 않음)"
             )
             return
         }
 
-        // Pure function call — no side effects in Evaluator.evaluate
-        let result = Evaluator.evaluate(target: word.english, recognized: recognized)
+        // Pure function call — uses rich recognition data with segment confidence
+        let result = Evaluator.evaluate(target: word.english, recognition: recognition)
         lastResult = result
 
         // Update score using pure ScoreState.recording

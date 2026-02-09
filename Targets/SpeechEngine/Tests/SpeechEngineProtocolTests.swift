@@ -1,5 +1,6 @@
 import XCTest
 @testable import SpeechEngine
+import PronunciationCore
 
 /// Tests for SpeechEngine module.
 /// Since actual speech recognition requires hardware, we test the protocol conformance
@@ -11,6 +12,7 @@ final class SpeechEngineProtocolTests: XCTestCase {
     @MainActor
     final class MockSpeechRecognizer: SpeechRecognizing {
         var recognizedText: String = ""
+        var recognitionResult: RecognitionResult = .empty
         var isRecording: Bool = false
         var errorMessage: String?
         var isAuthorized: Bool = false
@@ -32,6 +34,16 @@ final class SpeechEngineProtocolTests: XCTestCase {
         func stopRecording() {
             stopRecordingCallCount += 1
             isRecording = false
+        }
+
+        /// Simulate recognition result for testing.
+        func simulateRecognition(text: String, confidence: Float) {
+            recognizedText = text
+            recognitionResult = RecognitionResult(
+                text: text,
+                segments: [RecognitionSegment(text: text, confidence: confidence, duration: 0.5, timestamp: 0)],
+                alternativeTexts: []
+            )
         }
     }
 
@@ -59,7 +71,7 @@ final class SpeechEngineProtocolTests: XCTestCase {
         }
     }
 
-    // MARK: - Tests
+    // MARK: - SpeechRecognizing Tests
 
     @MainActor
     func test_mockSpeechRecognizer_authorization() async {
@@ -82,6 +94,27 @@ final class SpeechEngineProtocolTests: XCTestCase {
         mock.stopRecording()
         XCTAssertFalse(mock.isRecording)
     }
+
+    @MainActor
+    func test_mockSpeechRecognizer_initialRecognitionResult() {
+        let mock = MockSpeechRecognizer()
+        XCTAssertEqual(mock.recognitionResult, .empty)
+        XCTAssertFalse(mock.recognitionResult.hasContent)
+    }
+
+    @MainActor
+    func test_mockSpeechRecognizer_simulateRecognition() {
+        let mock = MockSpeechRecognizer()
+
+        mock.simulateRecognition(text: "Hello", confidence: 0.95)
+
+        XCTAssertEqual(mock.recognizedText, "Hello")
+        XCTAssertTrue(mock.recognitionResult.hasContent)
+        XCTAssertEqual(mock.recognitionResult.averageConfidence, 0.95)
+        XCTAssertEqual(mock.recognitionResult.segments.count, 1)
+    }
+
+    // MARK: - TextToSpeaking Tests
 
     @MainActor
     func test_mockTTS_speakSetsState() {

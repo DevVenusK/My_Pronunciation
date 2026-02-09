@@ -3,6 +3,18 @@ import XCTest
 
 final class ScoreStateTests: XCTestCase {
 
+    // MARK: - Helper
+
+    private func makeResult(combinedScore: Double) -> PronunciationResult {
+        PronunciationResult(
+            similarity: combinedScore,
+            confidence: combinedScore,
+            combinedScore: combinedScore,
+            targetWord: "X",
+            recognizedWord: "Y"
+        )
+    }
+
     func test_initial() {
         let score = ScoreState.initial
         XCTAssertEqual(score.attempts, 0)
@@ -29,7 +41,7 @@ final class ScoreStateTests: XCTestCase {
 
     func test_recording_correctResult() {
         let score = ScoreState.initial
-        let result = PronunciationResult(similarity: 0.9, targetWord: "Hello", recognizedWord: "Hello")
+        let result = makeResult(combinedScore: 0.9)
 
         let newScore = score.recording(result: result)
 
@@ -39,7 +51,7 @@ final class ScoreStateTests: XCTestCase {
 
     func test_recording_incorrectResult() {
         let score = ScoreState.initial
-        let result = PronunciationResult(similarity: 0.3, targetWord: "Hello", recognizedWord: "Halo")
+        let result = makeResult(combinedScore: 0.3)
 
         let newScore = score.recording(result: result)
 
@@ -49,20 +61,19 @@ final class ScoreStateTests: XCTestCase {
 
     func test_recording_doesNotMutateOriginal() {
         let score = ScoreState.initial
-        let result = PronunciationResult(similarity: 0.9, targetWord: "Hello", recognizedWord: "Hello")
+        let result = makeResult(combinedScore: 0.9)
 
         _ = score.recording(result: result)
 
-        // Original should be unchanged (value type)
         XCTAssertEqual(score.attempts, 0)
         XCTAssertEqual(score.correctCount, 0)
     }
 
     func test_recording_chainMultipleResults() {
         let results = [
-            PronunciationResult(similarity: 0.9, targetWord: "A", recognizedWord: "A"),
-            PronunciationResult(similarity: 0.3, targetWord: "B", recognizedWord: "X"),
-            PronunciationResult(similarity: 0.8, targetWord: "C", recognizedWord: "C"),
+            makeResult(combinedScore: 0.9),
+            makeResult(combinedScore: 0.3),
+            makeResult(combinedScore: 0.8),
         ]
 
         let finalScore = results.reduce(ScoreState.initial) { $0.recording(result: $1) }

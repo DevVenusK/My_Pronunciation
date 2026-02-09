@@ -8,7 +8,13 @@ final class HistoryEntryTests: XCTestCase {
     }
 
     private func makeResult(similarity: Double = 0.9) -> PronunciationResult {
-        PronunciationResult(similarity: similarity, targetWord: "Hello", recognizedWord: "Hello")
+        PronunciationResult(
+            similarity: similarity,
+            confidence: similarity,
+            combinedScore: similarity,
+            targetWord: "Hello",
+            recognizedWord: "Hello"
+        )
     }
 
     // MARK: - HistoryOperations pure function tests
@@ -72,10 +78,7 @@ final class HistoryEntryTests: XCTestCase {
 
     func test_averageSimilarity_multipleEntries() {
         let entries = [0.8, 0.6, 1.0].map { sim in
-            HistoryEntry(
-                word: makeWord(),
-                result: PronunciationResult(similarity: sim, targetWord: "", recognizedWord: "")
-            )
+            HistoryEntry(word: makeWord(), result: makeResult(similarity: sim))
         }
 
         let avg = HistoryOperations.averageSimilarity(of: entries)
